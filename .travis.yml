@@ -1,8 +1,0 @@
-language: R
-cache: packages
-sudo: required
-r_binary_packages:
-  - data.table
-r_github_packages:
-  - rforge/vegsoup/pkg
-

@@ -1,5 +1,5 @@
-importFrom("vegsoup", decode, taxonomy, stackSpecies, sites, coordinates, stackSites, SpeciesTaxonomy, Vegsoup, decostand, "decostand<-", layers, coerce)
+importFrom("vegsoup", decode, taxonomy, species, sites, coordinates, stackSites, SpeciesTaxonomy, Vegsoup, "decostand<-", layers)
 importFrom("methods", "as")
 importFrom("stats", median)
-importFrom("utils", head, tail, read.csv)
+importFrom("utils", tail, read.csv)
 exportPattern("^[[:alpha:]]+")

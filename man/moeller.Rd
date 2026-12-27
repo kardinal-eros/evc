@@ -1,6 +1,6 @@
 \encoding{UTF-8}
 
-\name{Medians for ecological indicator values}
+\name{moeller}
 \alias{moeller}
 
 \title{
@@ -22,15 +22,18 @@ moeller(x)
 }
 
 \details{
-Nothing here yet.
+The indicator values are treated as classes of width 1 and the median is
+interpolated within the median class. If the number of values is even and
+the median falls between two classes, there is no median class and the mean of the
+two middle values is returned. Missing values are discarded.
 }
 
 \value{
-\code{numeric} vector.
+A single \code{numeric} value, \code{NA} if there are no values.
 }
 
 \references{
-Möller, H (2013). Zur Verwendung des Medians bei Zeigerwertberechnungen nach ELLENBERG. Tuexenia, 12:25-28
+Möller, H (1992). Zur Verwendung des Medians bei Zeigerwertberechnungen nach ELLENBERG. Tuexenia, 12:25-28
 }
 
 \author{
@@ -41,5 +44,11 @@ Roland Kaiser
 \code{\link{eiv}}
 }
 
-\keyword{ database }
+\examples{
+moeller(c(1, 2, 2, 3, 9))
+# the median falls between two classes
+moeller(c(1, 2))
+}
+
+\keyword{ univar }
 

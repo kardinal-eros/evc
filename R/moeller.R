@@ -1,14 +1,16 @@
 #	calculate median according to Möller 1992
 moeller <- function (x) {
 	x <- x[ !is.na(x) ]
+	if (length(x) == 0) return(NA_real_) # too many NA species values
 	x_M <- median(x)
+	#	the median falls between two classes, there is no median class
+	if (!any(x == x_M)) return(x_M)
 	U <- x_M - 0.5
 	b <- 1
-	n <- length(x[ !is.na(x) ])
+	n <- length(x)
 	B_u <- length(x[ x < x_M ])
 	n_x <- length(x[ x == x_M ])	
-	r <- U + b * ( (n/2-B_u) / ifelse(n_x != 0, n_x, 1))
-	if (is.na(r)) r <- NA # too many NA species values to perform median calculation
+	r <- U + b * ( (n/2-B_u) / n_x )
 	return(r)
 }
 

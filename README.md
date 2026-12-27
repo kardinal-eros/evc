@@ -4,8 +4,7 @@ evc - EuroVeg Checklist
 Build status
 ------------
 
-[![Travis-CI Build Status](https://travis-ci.org/kardinal-eros/evc.svg?branch=master)](https://travis-ci.org/kardinal-eros/evc)
-<!-- [![CRAN_Status_Badge](http://www.r-pkg.org/badges/version/evc)](http://cran.r-project.org/package=evc) -->
+[![R-CMD-check](https://github.com/kardinal-eros/evc/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/kardinal-eros/evc/actions/workflows/R-CMD-check.yaml)
 
 Functions provided for the [vegsoup-standards](https://github.com/kardinal-eros/vegsoup-standards) repository.
 
@@ -20,9 +19,7 @@ install.packages("devtools")
 
 library(devtools)
 
-#	install dependency vegsoup from github mirror
-install_github("rforge/vegsoup/pkg")
-
+#	also installs the dependency vegsoup from GitHub
 install_github("kardinal-eros/evc")
 
 library(evc)

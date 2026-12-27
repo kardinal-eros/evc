@@ -1,6 +1,6 @@
 \encoding{UTF-8}
 
-\name{Ecological indicator values (EIV)}
+\name{eiv}
 
 \alias{Ellenberg ecological indicator values}
 \alias{eiv}
@@ -47,15 +47,25 @@ eivThreshold(obj, plot, threshold = 4, parameter = "eiv.n", greater = FALSE, sum
 }
 
 \details{
-Nothing here yet.
+The \code{taxonomy} of \code{obj} must have columns \code{"eiv.l"},
+\code{"eiv.t"}, \code{"eiv.k"}, \code{"eiv.f"}, \code{"eiv.r"} and
+\code{"eiv.n"}. \code{eivClean} turns the special values \code{"x"},
+\code{"-"}, \code{"?"}, \code{"n.a."} and empty strings into \code{NA}.
+
+Medians are calculated with \code{\link{moeller}}. Note, \code{eivMedian} uses
+each taxon once, but \code{eivThreshold} uses a taxon once for each layer where it
+occurs. Therefore, medians can differ if a taxon occurs in several layers.
 }
 
 \value{
-\code{numeric} vector.
+\code{eivClean} returns a \code{numeric} vector, \code{eivMedian} a
+\code{data.frame} with a single row. \code{eivThreshold} returns a \code{data.frame}
+with a single row if \code{summary = TRUE}, otherwise a \code{data.frame} with a row for
+each species.
 }
 
 \references{
-Möller, H (2013). Zur Verwendung des Medians bei Zeigerwertberechnungen nach ELLENBERG. Tuexenia, 12:25-28
+Möller, H (1992). Zur Verwendung des Medians bei Zeigerwertberechnungen nach ELLENBERG. Tuexenia, 12:25-28
 }
 
 \author{
@@ -63,8 +73,12 @@ Roland Kaiser
 }
 
 \seealso{
-\code{\link{help}}
+\code{\link{moeller}}, \code{\link{evc}}
 }
 
-\keyword{ database }
+\examples{
+eivClean(c("1", "x", "?", "9"))
+}
+
+\keyword{ manip }
 
