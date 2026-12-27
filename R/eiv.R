@@ -1,6 +1,8 @@
 #	clean string
 eivClean <- function (x) {
-	x[ c(which(x == "x"), which(x == "-"), which(x == "?"),  which(x == "n.a.")) ] <- NA
+	#	factors must not be converted to their integer codes
+	x <- trimws(as.character(x))
+	x[ x %in% c("x", "-", "?", "n.a.", "") ] <- NA
 	r <- as.numeric(x)
 	return(r)
 }
@@ -26,8 +28,14 @@ eivMedian <- function (obj, plot) {
 	return(r)
 }
 
-#	calculate treshold cover
+#	calculate threshold cover
 eivThreshold <- function (obj, plot, threshold = 4, parameter = "eiv.n", greater = FALSE, summary = TRUE) {
+	if (length(plot) != 1) {
+		stop("argument plot must be of length 1", call. = FALSE)
+	}
+	if (!any(names(taxonomy(taxonomy(obj))) == parameter)) {
+		stop("column \"", parameter, "\" not found in taxonomy of obj", call. = FALSE)
+	}
 	# get plot
 	xi <- as(obj[ plot, ], "Vegsoup")
 	# discard decostand method
@@ -46,17 +54,14 @@ eivThreshold <- function (obj, plot, threshold = 4, parameter = "eiv.n", greater
 	#	bind eiv with species list
 	r <- cbind(xx, zz[ match(xx$abbr, zz$abbr), ])
 
-	#	apply treshold
+	#	apply threshold
 	if (greater) {
 		r$threshold <- eivClean(r[[ parameter ]]) >= threshold
 	} else {
 		r$threshold <- eivClean(r[[ parameter ]]) <= threshold
 	}
 
-  # handle special values
-	r$threshold[ c(which(r[[ parameter ]] == "x"), which(r[[ parameter ]] == "-"), which(r[[ parameter ]] == "?")) ] <- NA
-
-	# craete summary
+	# create summary
 	if (summary) {
 		r <- data.frame(
 			plot = plot,
@@ -82,12 +87,12 @@ eivThreshold <- function (obj, plot, threshold = 4, parameter = "eiv.n", greater
 #		obj$richness <- richness(obj, "sample")
 #	}
 #	scatter.smooth(obj$cov.scaled.threshold, obj$richness,
-#		xlab = "N cover treshold (scaled)", ylab = "richness")
+#		xlab = "N cover threshold (scaled)", ylab = "richness")
 #	abline(v = 50, lty = "dotted")
 #	abline(v = 75, lty = "dotted")
 #
 #	plot(obj$eiv.n.median ~ obj$cov.scaled.threshold,
-#		ylab = "N median", xlab = "N cover treshold (scaled)")
+#		ylab = "N median", xlab = "N cover threshold (scaled)")
 #	fit <- lm(obj$eiv.n.median ~ obj$cov.scaled.threshold)
 #	abline(fit, col = 2)
 #	abline(h = 4, lty = "dotted")

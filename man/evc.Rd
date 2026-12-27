@@ -1,6 +1,6 @@
 \encoding{UTF-8}
 
-\name{EuroVeg Checklist (EVC)}
+\name{evc}
 
 \alias{EuroVeg Checklist}
 \alias{evc}
@@ -39,35 +39,46 @@ evc2vegsoup(obj, restrict, select)
   }
   \item{ select }{
     \code{character}. A vector of EVC class codes to be selected for output.
+    Must be a subset of \code{restrict}. Defaults to \code{restrict}.
   }
   \item{ restrict }{
     \code{character}. A vector of EVC class codes to restrict the analysis.
+    Defaults to all classes.
   }
   \item{ weighted }{
-    A \code{logical} object.
+    \code{logical}. If \code{TRUE} weight species by cover. A species belonging to
+    several classes contributes its full cover to each of them. If \code{FALSE}
+    count species.
   }
 }
 
 \details{
   Given an object where species (taxa) are mapped to vegetation classes in the
-  \code{taxonomy} in a single column named \code{"evc.class.code"} ...
+  \code{taxonomy} in a single column named \code{"evc.class.code"}. Codes of
+  species belonging to several classes are separated by \code{"+"}, for example
+  \code{"FES+MOL"}. Unknown codes are ignored with a warning.
 
   \code{evcCode} returns a list with class assignments.
   \code{evcClass} expands the \code{"evc.class.code"} string and casts a
   species by class matrix for a given plot.
-  \code{evcMatrix} returns a matrix as in \code{evcClass} for the whole object.
-  \code{evcLookup()} returns a look table of class codes as used in Mucina et
+  \code{evcMatrix} returns the shares of the selected classes in each plot of the
+  object. Shares sum up to 1, or are all 0 if a plot has no species of these classes.
+  \code{evcLookup()} returns a lookup table of class codes as used in Mucina et
   al. (2016).
   \code{evc2vegsoup} aggregates species according to their class membership and
-  uses these as instaed of the original species.
+  uses these instead of the original species. Shares are given as percentage
+  cover. Plots without species of the selected classes are dropped with a warning.
 }
 
 \value{
-Nothing here yet.
+\code{evcLookup} and \code{evcMatrix} return a \code{data.frame}, \code{evcCode} a
+\code{list} and \code{evcClass} a \code{list} of three species by class tables
+(\code{weighted.cover}, \code{cover} and \code{membership}). \code{evc2vegsoup}
+returns an object of class \code{Vegsoup}.
 }
 
 \references{
-Mucina, L. et. al (2016). Vegetation of Europe: hierarchical floristic classification system of vascular plant, bryophyte, lichen, and algal communities. Applied Vegetation Science, 19:3-264
+Mucina, L. et al. (2016). Vegetation of Europe: hierarchical floristic classification system of vascular plant, bryophyte, lichen, and algal communities. Applied Vegetation Science, 19:3-264
 }
 
 \author{
@@ -75,7 +86,22 @@ Roland Kaiser
 }
 
 \seealso{
-\code{\link{Ellenberg ecological indicator values}}
+\code{\link{eiv}}
+}
+
+\examples{
+library(vegsoup)
+data(barmstein)
+x <- barmstein
+
+# assign arbitrary classes for demonstration
+z <- taxonomy(taxonomy(x))
+z$evc.class.code <- rep(c("FES", "SES+ASP", "PUB"), length.out = nrow(z))
+x@taxonomy <- taxonomy(z)
+
+head(evcLookup())
+evcMatrix(x, select = c("FES", "SES", "ASP"))
+evc2vegsoup(x)
 }
 
 \keyword{ manip }

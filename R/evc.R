@@ -6,7 +6,14 @@ evcLookup <- function () {
 }
 
 evcCode <- function (obj) {
-	r <- strsplit(taxonomy(obj)$evc.class.code, "+", fixed = TRUE)
+	x <- taxonomy(obj)$evc.class.code
+	if (is.null(x)) {
+		stop("column \"evc.class.code\" not found in taxonomy of obj", call. = FALSE)
+	}
+	#	species without class have an empty vector
+	x <- as.character(x)
+	x[ is.na(x) ] <- ""
+	r <- lapply(strsplit(x, "+", fixed = TRUE), trimws)
 	names(r) <- taxonomy(obj)$abbr
 	return(r)
 }
@@ -21,6 +28,12 @@ evcClass <- function (obj, plot) {
 	
 	#	decompose class membership string  
 	ri <- evcCode(xi)
+	test <- setdiff(unlist(ri), labels)
+	if (length(test) > 0) {
+		warning("ignored unknown class code(s): ", paste(test, collapse = ", "),
+			call. = FALSE)
+		ri <- lapply(ri, intersect, labels)
+	}
 
 	#	matrix of class membership	
 	r <- matrix(nrow = length(ri), ncol = length(labels))
@@ -29,16 +42,15 @@ evcClass <- function (obj, plot) {
 	r1 <- r
 	r1[ ] <- FALSE
 	
-	for (i in 1:length(ri)) {
+	for (i in seq_along(ri)) {
 		r1[ i, unique(ri[[ i ]]) ] <- TRUE
 	}
 	
 	#	matrix of cover value
 	ri <- t(as.numeric(layers(xi, collapse = "ol")))
-	#	this should hold true
-	#	rownames(ri) <- decode(ri, xi)$abbr; match(rownames(ri), rownames(r1))	
-	r2 <- r1 + ri
-	r2[ !r1 ] <- 0
+	#	match by name, do not rely on the order of species
+	ri <- ri[ match(rownames(r1), decode(ri, xi)$abbr), 1 ]
+	r2 <- r1 * ri
 		
 	#	integer matrix of taxon in classes
 	r3 <- r1 * as.integer(1)
@@ -56,52 +68,78 @@ evcClass <- function (obj, plot) {
 
 #	function to cast class memberships to matrix
 evcMatrix <- function (obj, select, restrict, weighted = TRUE) {
-		
-	r <- sapply(rownames(obj), function (y) { 
-		evcClass(obj, y)
-		}, simplify = FALSE)
-
-	if (!weighted) {
-		r1 <- sapply(r, "[[", 3, simplify = FALSE) # membership
-		r1 <- t(sapply(r1, colSums))
-		r1 <- as.data.frame(r1)
-		r1 <- r1[ restrict ]
-		r1 <- r1 [ select ]
-		r <- r1 / rowSums(r1)
-	} else {
-		r2 <- sapply(r, "[[", 2, simplify = FALSE) # weighted.cover
-		r2 <- t(sapply(r2, colSums))
-		r2 <- as.data.frame(r2)
-		r2 <- r2[ restrict ]
-		r2 <- r2 [ select ]		
-		r <- r2 / rowSums(r2)
+	labels <- evcLookup()$evc.class.code
+	if (missing(restrict)) restrict <- labels
+	if (missing(select)) select <- restrict
+	
+	test <- setdiff(restrict, labels)
+	if (length(test) > 0) {
+		stop("unknown class code(s) in restrict: ",
+			paste(test, collapse = ", "), call. = FALSE)
+	}
+	test <- setdiff(select, restrict)
+	if (length(test) > 0) {
+		stop("class code(s) in select not found in restrict: ",
+			paste(test, collapse = ", "), call. = FALSE)
 	}
 	
-	return(r)		
+	#	weighted = TRUE means weighted by the cover of species, otherwise species
+	#	are counted. This intentionally uses "cover" and not "weighted.cover" of
+	#	evcClass: a species belonging to several classes contributes its full
+	#	cover to each of them, cover is not split among classes.
+	what <- ifelse(weighted, "cover", "membership")
+	r <- sapply(rownames(obj), function (y) {
+		colSums(evcClass(obj, y)[[ what ]])
+		}, simplify = FALSE)
+	r <- as.data.frame(do.call(rbind, r))[ select ]
+	
+	#	plots without any species of the selected classes have a sum of 0
+	n <- rowSums(r)
+	n[ n == 0 ] <- 1
+	r <- r / n
+	
+	return(r)
 }
 
 #	function to transform evc classes to species and build Vegsoup object
 evc2vegsoup <- function (obj, restrict, select) {
-	labels <- evcLookup()$evc.class.code
-		
-	X <- evcMatrix(obj, weighted = TRUE,
-			restrict = restrict,
-			select = select)
-	X <- t(X)
-	X <- data.frame(abbr = rownames(X), layer = "ol", X)
+	labels <- evcLookup()
 	
-	X <- stackSpecies(x = X)[, 1:4]
-			
-	Z <- labels[ match(unique(X$abbr), labels), ]
+	#	shares sum up to 1, but we need percentage cover
+	X <- as.matrix(evcMatrix(obj, weighted = TRUE,
+			restrict = restrict,
+			select = select)) * 100
+	
+	test <- rowSums(X) == 0
+	if (any(test)) {
+		warning("dropped plot(s) without species of the selected classes: ",
+			paste(rownames(X)[ test ], collapse = ", "), call. = FALSE)
+	}
+	if (all(test)) {
+		stop("no species of the selected classes found", call. = FALSE)
+	}
+	
+	#	cast to long format, keep order of plots
+	ij <- which(t(X) > 0, arr.ind = TRUE)
+	X <- species(data.frame(
+		plot = rownames(X)[ ij[, 2] ],
+		abbr = colnames(X)[ ij[, 1] ],
+		layer = "ol",
+		cov = as.character(t(X)[ ij ]),
+		stringsAsFactors = FALSE))
+	
+	Z <- labels[ match(unique(X$abbr), labels$evc.class.code), ]
 	names(Z) <- c("abbr", "taxon")
+	rownames(Z) <- Z$abbr
 	
 	Y <- sites(obj)
 	Y$plot <- rownames(obj)
 	Y$latitude <- coordinates(obj)[, 2]
 	Y$longitude <- coordinates(obj)[, 1]
-	Y <- stackSites(Y)
+	Y <- stackSites(Y[ !test, ])
 	
 	XZ <- SpeciesTaxonomy(X, Z)
 	
 	r <- Vegsoup(XZ, Y, coverscale = "percentage")
+	return(r)
 }
